@@ -97,6 +97,7 @@ GUIDELINES.md の標準構成から外れる可能性がある要件があれば
 - [ ] Web フロントが必要な場合は `templates/hinagata-next/packages/web` を参考に Next.js を構成している（不要な場合は `packages/web` は作成しない）
 - [ ] `templates/hinagata-next` に含まれるファイルは安易に削除していない（`mock` と名のつくファイル群も含め、初期構築時の利便性のために用意されているものが多いため、開発序盤はそのまま残す）
 - [ ] `.prettierrc` がルートに存在する
+- [ ] GitHub Actions の `WIF_PROVIDER` / `WIF_SERVICE_ACCOUNT` を Secrets ではなく Variables（`vars.*`）で参照している（GUIDELINES.md「インフラ定義」参照）
 - [ ] GUIDELINES.md から逸脱した点は `docs/ADR.md` に記録している
 
 ---

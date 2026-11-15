@@ -252,6 +252,15 @@ Web フロントが必要な場合は **Next.js** を採用する。
 
 Terraform を導入する場合は `terraform/` ディレクトリをリポジトリルートに置く。
 
+### GitHub Actions の設定値は秘匿性で Secrets / Variables を使い分ける
+
+Workload Identity Federation のプロバイダ名（`WIF_PROVIDER`）やデプロイ用サービスアカウントのメールアドレス（`WIF_SERVICE_ACCOUNT`）は秘匿情報ではないため、**Secrets ではなく Variables**（`${{ vars.XXX }}`）で渡す。
+Variables にしておくと値を GitHub 上で確認でき、設定ミスに気づきやすい。
+
+Secrets は API キー・パスワード等、漏れると困る値にだけ使う。
+
+雛形 hinagata-next のワークフロー・Terraform もこの方針（`vars.WIF_*`）に沿っている。
+
 ---
 
 ## 判断フロー早見表
