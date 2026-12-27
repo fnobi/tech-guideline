@@ -36,6 +36,7 @@
 - サーバー処理（Firebase Functions）
 - 認証（Firebase Authentication）
 - データベース（Firestore）
+- ゲーム・3D コンテンツ（three.js / Unity）
 - その他（具体的に）
 
 → 複数プラットフォームが混在する場合は **モノレポ構成**になる（GUIDELINES.md 参照）。
@@ -54,15 +55,36 @@
 
 ---
 
-**④ CI/CD・インフラの要件**
+**④ 納品形態**
 
-- 自動デプロイは必要か（GitHub Actions 等）
-- デプロイ先（Firebase Hosting / その他）
-- GCP リソースを Terraform で管理する必要があるか（GUIDELINES.md 参照）
+- 自分たちでホスティングする Web ページか
+- 他者のページに埋め込む JS、または既存システムに組み込む画面か
+
+→ ホスティングする Web ページ以外の場合は、GUIDELINES.md「納品形態」に従って構成を決める。
 
 ---
 
-**⑤ その他の特記事項**
+**⑤ ゲーム・3D コンテンツの場合**
+
+- 演出面で求められる水準（three.js で届くか）
+- 使いたいライブラリ・アセットが具体的にあるか（Unity 向けのものか）
+- 先に動くモックを作るか。作る場合、捨てるモックか本番に育てるモックか
+- アプリの WebView 等から読み込まれるか
+
+→ 特に制約がなければ three.js + TypeScript で進める（GUIDELINES.md「ゲーム・3D コンテンツ」参照）。
+
+---
+
+**⑥ CI/CD・インフラの要件**
+
+- 自動デプロイ・自動ビルドは必要か（GitHub Actions を使う）
+- self-hosted runner を使うか（Unity・iOS のビルド、重い処理など）
+- デプロイ先（Firebase Hosting / その他）
+- 必要なクラウドリソースと、それが Terraform で表現できるか（GUIDELINES.md「インフラ定義」参照）
+
+---
+
+**⑦ その他の特記事項**
 
 GUIDELINES.md の標準構成から外れる可能性がある要件があれば確認する。
 （例：別言語の利用、外部サービス連携、特殊なインフラ要件など）
@@ -97,7 +119,11 @@ GUIDELINES.md の標準構成から外れる可能性がある要件があれば
 - [ ] Web フロントが必要な場合は `templates/hinagata-next/packages/web` を参考に Next.js を構成している（不要な場合は `packages/web` は作成しない）
 - [ ] `templates/hinagata-next` に含まれるファイルは安易に削除していない（`mock` と名のつくファイル群も含め、初期構築時の利便性のために用意されているものが多いため、開発序盤はそのまま残す）
 - [ ] `.prettierrc` がルートに存在する
-- [ ] GitHub Actions の `WIF_PROVIDER` / `WIF_SERVICE_ACCOUNT` を Secrets ではなく Variables（`vars.*`）で参照している（GUIDELINES.md「インフラ定義」参照）
+- [ ] GitHub Actions の `WIF_PROVIDER` / `WIF_SERVICE_ACCOUNT` を Secrets ではなく Variables（`vars.*`）で参照している（GUIDELINES.md「CI/CD」参照）
+- [ ] クラウドへの認証がキーレス（OIDC）になっており、長期間有効な鍵を Secrets に置いていない
+- [ ] クラウドのリソースを `terraform/` で定義し、手作業が残るものは `terraform/README.md` に手順を書いている
+- [ ] self-hosted runner を使う場合、private リポジトリであり、ジョブの最後に後片付けのステップがある
+- [ ] three.js を使う場合、バージョンを固定している
 - [ ] GUIDELINES.md から逸脱した点は `docs/ADR.md` に記録している
 
 ---
