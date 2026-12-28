@@ -448,7 +448,7 @@ Secrets は API キー・パスワード等、漏れると困る値にだけ使�
 
 変数名は、**接続先のサービス名を頭に付ける**（`GCP_`・`AWS_` 等）。キーレス認証は GCP 以外でも使うため、`WIF_PROVIDER` のように接続先が分からない名前は使わない。
 
-雛形 hinagata-next は、まだ旧名（`WIF_PROVIDER` / `WIF_SERVICE_ACCOUNT`）を使っている。雛形から作るときは、ワークフローと `terraform/` の記述を上の名前に直す。
+雛形 hinagata-next のワークフロー・Terraform もこの方針に沿っている（GCP は上の2つ、AWS は `AWS_ROLE_ARN`）。
 
 ---
 

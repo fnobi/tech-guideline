@@ -123,7 +123,7 @@ GUIDELINES.md の標準構成から外れる可能性がある要件があれば
 - [ ] Vite 等を使う場合、最終納品物が Web サイトではない（GUIDELINES.md「Web フロント」参照）
 - [ ] `templates/hinagata-next` に含まれるファイルは安易に削除していない（`mock` と名のつくファイル群も含め、初期構築時の利便性のために用意されているものが多いため、開発序盤はそのまま残す）
 - [ ] `.prettierrc` がルートに存在する
-- [ ] GitHub Actions の `GCP_WORKLOAD_IDENTITY_PROVIDER` / `GCP_SERVICE_ACCOUNT`（雛形の旧名 `WIF_*` から変更する）を Secrets ではなく Variables（`vars.*`）で参照している（GUIDELINES.md「CI/CD」参照）
+- [ ] GitHub Actions の `GCP_WORKLOAD_IDENTITY_PROVIDER` / `GCP_SERVICE_ACCOUNT`（AWS の場合は `AWS_ROLE_ARN`）を Secrets ではなく Variables（`vars.*`）で参照している（GUIDELINES.md「CI/CD」参照）
 - [ ] クラウドへの認証がキーレス（OIDC）になっており、長期間有効な鍵を Secrets に置いていない
 - [ ] クラウドのリソースを `terraform/` で定義し、手作業が残るものは `terraform/README.md` に手順を書いている
 - [ ] self-hosted runner を使う場合、private リポジトリであり、ジョブの最後に後片付けのステップがある
