@@ -32,7 +32,7 @@
 
 **② 必要なプラットフォーム**（複数選択可）
 
-- Web フロント（Next.js）
+- Web フロント（Next.js。最終納品物が Web サイトでなければ Vite 等も可）
 - サーバー処理（Firebase Functions）
 - 認証（Firebase Authentication）
 - データベース（Firestore）
@@ -59,6 +59,8 @@
 
 - 自分たちでホスティングする Web ページか
 - 他者のページに埋め込む JS、または既存システムに組み込む画面か
+- Steam 等のストアで配布するアプリ・ゲームか
+- モックの場合、本番の最終納品物は何になる想定か
 
 → ホスティングする Web ページ以外の場合は、GUIDELINES.md「納品形態」に従って構成を決める。
 
@@ -68,7 +70,8 @@
 
 - 演出面で求められる水準（three.js で届くか）
 - 使いたいライブラリ・アセットが具体的にあるか（Unity 向けのものか）
-- 先に動くモックを作るか。作る場合、捨てるモックか本番に育てるモックか
+- 先に動くモックを作るか。作る場合、何を確かめるためのものか。捨てるモックか本番に育てるモックか
+- 対象の端末と操作方法（PC / スマホ、キーボード / タッチ / ゲームパッド）
 - アプリの WebView 等から読み込まれるか
 
 → 特に制約がなければ three.js + TypeScript で進める（GUIDELINES.md「ゲーム・3D コンテンツ」参照）。
@@ -113,17 +116,20 @@ GUIDELINES.md の標準構成から外れる可能性がある要件があれば
 - [ ] `packages/core/` の作成（モノレポの場合）
 - [ ] package name が `@{プロジェクト名}/...` 形式になっている
 - [ ] ルートに `eslint.shared.mjs` を配置し、各 package で継承している
-- [ ] 各 package の `tsconfig.json` にエイリアス設定がある
-- [ ] 相対パス import が存在しない（ESLint で担保されている）
+- [ ] モノレポの場合、各 package の `tsconfig.json` にエイリアス設定がある
+- [ ] モノレポの場合、相対パス import が存在しない（ESLint で担保されている。単一 package 構成では許容）
 - [ ] `templates/hinagata-next/` を参考にリポジトリ全体（root構成・`packages/core`・`packages/functions`・Firebase 設定・Terraform・CI 等）を構成している
 - [ ] Web フロントが必要な場合は `templates/hinagata-next/packages/web` を参考に Next.js を構成している（不要な場合は `packages/web` は作成しない）
+- [ ] Vite 等を使う場合、最終納品物が Web サイトではない（GUIDELINES.md「Web フロント」参照）
 - [ ] `templates/hinagata-next` に含まれるファイルは安易に削除していない（`mock` と名のつくファイル群も含め、初期構築時の利便性のために用意されているものが多いため、開発序盤はそのまま残す）
 - [ ] `.prettierrc` がルートに存在する
-- [ ] GitHub Actions の `WIF_PROVIDER` / `WIF_SERVICE_ACCOUNT` を Secrets ではなく Variables（`vars.*`）で参照している（GUIDELINES.md「CI/CD」参照）
+- [ ] GitHub Actions の `GCP_WORKLOAD_IDENTITY_PROVIDER` / `GCP_SERVICE_ACCOUNT`（雛形の旧名 `WIF_*` から変更する）を Secrets ではなく Variables（`vars.*`）で参照している（GUIDELINES.md「CI/CD」参照）
 - [ ] クラウドへの認証がキーレス（OIDC）になっており、長期間有効な鍵を Secrets に置いていない
 - [ ] クラウドのリソースを `terraform/` で定義し、手作業が残るものは `terraform/README.md` に手順を書いている
 - [ ] self-hosted runner を使う場合、private リポジトリであり、ジョブの最後に後片付けのステップがある
 - [ ] three.js を使う場合、バージョンを固定している
+- [ ] ゲームを本番に育てる場合、ロジックと描画の分離・入力の抽象化・調整値の外出しができている（ランダム生成があれば、シード付きの乱数も）
+- [ ] 公開前の URL に noindex を付けている
 - [ ] GUIDELINES.md から逸脱した点は `docs/ADR.md` に記録している
 
 ---
