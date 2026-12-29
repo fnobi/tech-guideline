@@ -82,7 +82,9 @@
 
 - 自動デプロイ・自動ビルドは必要か（GitHub Actions を使う）
 - self-hosted runner を使うか（Unity・iOS のビルド、重い処理など）
-- デプロイ先（Firebase Hosting / その他）
+- デプロイ先（Firebase Hosting / AWS S3 / その他）
+- 必要な環境（標準は `develop` → `development`、`main` → `production` の2つ）
+- リポジトリは public か private か。private の場合、GitHub Environments を使えるプランか（GUIDELINES.md「CI/CD」参照）
 - 必要なクラウドリソースと、それが Terraform で表現できるか（GUIDELINES.md「インフラ定義」参照）
 
 ---
@@ -124,6 +126,9 @@ GUIDELINES.md の標準構成から外れる可能性がある要件があれば
 - [ ] `templates/hinagata-next` に含まれるファイルは安易に削除していない（`mock` と名のつくファイル群も含め、初期構築時の利便性のために用意されているものが多いため、開発序盤はそのまま残す）
 - [ ] `.prettierrc` がルートに存在する
 - [ ] GitHub Actions の `GCP_WORKLOAD_IDENTITY_PROVIDER` / `GCP_SERVICE_ACCOUNT`（AWS の場合は `AWS_ROLE_ARN`）を Secrets ではなく Variables（`vars.*`）で参照している（GUIDELINES.md「CI/CD」参照）
+- [ ] `check.yml` と `.github/actions/setup` があり、使わないデプロイ先の `deploy_*.yml` を削除している
+- [ ] 開発用と本番用でワークフローを複製せず、ジョブの `environment` で切り替えている
+- [ ] プロジェクトや環境に依存する値（バケット名・`NEXT_PUBLIC_*` 等）をワークフローに直接書かず、`vars.*` で参照している
 - [ ] クラウドへの認証がキーレス（OIDC）になっており、長期間有効な鍵を Secrets に置いていない
 - [ ] クラウドのリソースを `terraform/` で定義し、手作業が残るものは `terraform/README.md` に手順を書いている
 - [ ] self-hosted runner を使う場合、private リポジトリであり、ジョブの最後に後片付けのステップがある
@@ -141,6 +146,7 @@ GUIDELINES.md の標準構成から外れる可能性がある要件があれば
 - 作成したディレクトリ構成
 - 各 package の起動・ビルドコマンド
 - 別リポジトリへの切り出し手順
+- 切り出し後に GitHub 側で必要な設定（自動デプロイをする場合）
 
 ```bash
 # 切り出し手順（参考）
@@ -151,3 +157,13 @@ git commit -m "initial commit"
 git remote add origin {新しいリポジトリのURL}
 git push -u origin main
 ```
+
+切り出し後に GitHub 側で必要な設定（自動デプロイをする場合）：
+
+1. Environment `development` / `production` を作成し、「Deployment branches and tags」をそれぞれ `develop` / `main` に限定する
+2. `terraform/` を環境ごとに apply する（手順は各 README を参照）
+3. 各 Environment に Variables / Secrets を設定する
+4. `develop` ブランチを作成する
+5. ブランチ保護で `check` を必須にする
+
+`main` への最初の push は Environment の設定より先になるため、デプロイのワークフローは失敗する。設定後に再実行すればよい。
