@@ -404,6 +404,39 @@ Vite 等を使う場合も、pnpm・ESLint・Prettier などの共通ルール�
 ビルドの仕組みがリポジトリ内に残り、別プロジェクトへの流用や変更履歴の確認がしやすくなる。
 Jenkins 等の外部の CI は、既存環境の引き継ぎなど明確な理由がある場合に限り、ADR に理由を記録する。
 
+### ワークフローの構成
+
+ワークフローは**役割ごとに1ファイル**とし、構成は雛形 hinagata-next に準じる。
+
+| ファイル | 役割 | 起動条件 |
+|------|-----------|-----------|
+| `.github/workflows/check.yml` | Lint・型チェック・テスト・ビルドの確認 | プルリクエスト |
+| `.github/workflows/deploy_{デプロイ先}.yml` | ビルドとデプロイ | `develop` / `main` への push |
+| `.github/actions/setup` | 共通の準備（Node.js / pnpm・キャッシュ・依存パッケージのインストール） | 上の2つから呼び出す |
+
+- デプロイ先が違うものはファイルを分ける（例：`deploy_firebase.yml`・`deploy_aws_s3.yml`）。使わないデプロイ先のファイルは削除する
+- **開発用と本番用など、向き先だけが違うワークフローを複製しない。** 次の「環境の分離」に従い、1つのファイルで切り替える
+- ビルドは共通の準備に含めず、ワークフローの独立したステップにする。`firebase.json` の `predeploy` など、デプロイコマンドの中に Hosting のビルドを隠さない
+- `check.yml` で使う `lint` / `typecheck` / `test` / `build` は、ルートの `package.json` からまとめて実行できるようにする。`lint` は確認だけにし、`--fix` は付けない
+- `check` は、GitHub のブランチ保護で必須にする
+
+### 環境の分離は GitHub Environments で行う
+
+開発用と本番用のデプロイ先は、**GitHub Environments** で分ける。
+
+| ブランチ | Environment |
+|------|-----------|
+| `develop` | `development` |
+| `main` | `production` |
+
+- ジョブの `environment` をブランチ名から決め、環境ごとに違う値はその Environment の Variables / Secrets に置く。変数名は環境間で揃え、`DEV_` / `PROD_` のような接頭辞は付けない
+- 環境ごとに違う値は、リポジトリ側の Variables / Secrets に置かない。Environment 側の設定が漏れたときに、リポジトリ側の値が使われてしまう
+- Environment の値は、ワークフロー直下の `env` では参照できない。ジョブの `env` に書く
+- **「Deployment branches and tags」で、デプロイを許可するブランチを必ず限定する**
+- Terraform を環境ごとに apply する場合は、workspace を分けて state が混ざらないようにする
+
+private リポジトリで Environments を使うには、GitHub の有料プランが必要。使えない場合は、代わりの分け方を ADR に記録する。
+
 ### self-hosted runner を常に選択肢に入れる
 
 GitHub-hosted runner で足りない場合は、CI サービスを変える前に **self-hosted runner** を検討する。
@@ -431,7 +464,7 @@ GitHub Actions からクラウドへの認証は、**OIDC によるキーレス�
 | AWS | IAM の OIDC プロバイダ + IAM ロール（`aws-actions/configure-aws-credentials` の `role-to-assume`） |
 
 - ワークフローに `permissions: id-token: write` を設定する
-- 信頼する対象は、リポジトリ単位まで必ず絞る。本番用はブランチや Environment でも絞る
+- 信頼する対象は、リポジトリ単位まで必ず絞る。本番用は Environment でも絞る（ジョブに `environment` を付けると、OIDC トークンの `sub` はブランチ名ではなく Environment 名になる。ブランチの制限は Environment 側で行う）
 - 認証の設定と権限は Terraform で定義し、権限は必要最小限にする
 - CI 以外でも同じ考え方をとる。クラウド上の処理には実行用のサービスアカウントやロールを割り当て、ローカル開発では各自のアカウントでログインする
 
@@ -444,11 +477,13 @@ GitHub Actions からクラウドへの認証は、**OIDC によるキーレス�
 Workload Identity Federation のプロバイダ名（`GCP_WORKLOAD_IDENTITY_PROVIDER`）やデプロイ用サービスアカウントのメールアドレス（`GCP_SERVICE_ACCOUNT`）は秘匿情報ではないため、**Secrets ではなく Variables**（`${{ vars.XXX }}`）で渡す。
 Variables にしておくと値を GitHub 上で確認でき、設定ミスに気づきやすい。
 
-Secrets は API キー・パスワード等、漏れると困る値にだけ使う。
+デプロイ先のバケット名やリージョン、`NEXT_PUBLIC_*` など、**プロジェクトや環境に依存する値もワークフローに直接書かず、Variables に置く**。雛形から持ち込んだワークフローを、できるだけ書き換えずに使えるようにするため。
 
-変数名は、**接続先のサービス名を頭に付ける**（`GCP_`・`AWS_` 等）。キーレス認証は GCP 以外でも使うため、`WIF_PROVIDER` のように接続先が分からない名前は使わない。
+Secrets は API キー・パスワード等、漏れると困る値にだけ使う。`NEXT_PUBLIC_FIREBASE_API_KEY` など `NEXT_PUBLIC_*` の値は、ビルド結果に含まれて公開されるため Variables でよい。
 
-雛形 hinagata-next のワークフロー・Terraform もこの方針に沿っている（GCP は上の2つ、AWS は `AWS_ROLE_ARN`）。
+クラウドへの接続に使う変数名は、**接続先のサービス名を頭に付ける**（`GCP_`・`AWS_` 等）。キーレス認証は GCP 以外でも使うため、`WIF_PROVIDER` のように接続先が分からない名前は使わない。
+
+雛形 hinagata-next のワークフロー・Terraform もこの方針に沿っている（GCP は上の2つ、AWS は `AWS_ROLE_ARN`・`AWS_REGION`・`AWS_S3_BUCKET`）。必要な変数の一覧は、雛形の `README.md`・`terraform/README.md`・`terraform/aws/README.md` を参照する。
 
 ---
 
@@ -490,7 +525,7 @@ Secrets は API キー・パスワード等、漏れると困る値にだけ使�
 │   └─ No  → スキップ
 │
 └─ CI/CD が必要か？
-    ├─ Yes → GitHub Actions（必要なら self-hosted runner）+ キーレス認証
+    ├─ Yes → GitHub Actions（必要なら self-hosted runner）+ キーレス認証 + Environments で環境を分離
     └─ No  → スキップ
 ```
 
